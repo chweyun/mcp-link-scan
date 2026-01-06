@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+      - ./docker/init-ollama.sh:/init-ollama.sh
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/init-ollama.sh"]
+    mem_limit: 8g
+    mem_reservation: 4g
+
+  link-scan:
+    build: .
+    container_name: link-scan-mcp
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - HOST=0.0.0.0
+      - DEBUG=True
+      - OLLAMA_API_URL=http://ollama:11434
+      - OLLAMA_MODEL=llama3:latest
+    depends_on:
+      - ollama
+    restart: unless-stopped
+    # Development mode: mount source code as volume for hot reload
+    volumes:
+      - ./src:/app/src
+      - ./run_server.py:/app/run_server.py
+
+volumes:
+  ollama_data:
+
